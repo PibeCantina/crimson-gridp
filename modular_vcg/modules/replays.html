@@ -1,0 +1,121 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><base href="../../"><link rel="stylesheet" href="dmdoc.css"><title>modular_vcg/modules/replays/readme.md - San Francisco</title></head><body><header><a href="index.html">San Francisco</a> - <a href="index.html#modules">Modules</a> - <a href="index.html#types">Types</a></header><main><h1>modular_vcg/modules/replays/readme.md <a href="https://github.com/PibeCantina/crimson-gridp/blob/2f6f10dc23eddf0bad94380d4503c50cb6cd262c/modular_vcg/modules/replays/readme.md"><img src="git.png" width="16" height="16" title="modular_vcg/modules/replays/readme.md"></a></h1><table class="summary" cellspacing="0"><tr><td colspan="2"><h2 id="replays">Replays</h2>
+<p>Module ID: REPLAYS</p>
+<h3 id="description">Description:</h3>
+<p>Records every round into <code>data/replay/round-&lt;round id&gt;.replay</code> (<code>&lt;unix time&gt;.replay</code> with no
+database), with the chat log, so it can be watched again later in byond-re's replay viewer. Hiding
+ckeys is the <code>REPLAY_CKEY_KEY</code> config entry. Admins with +DEBUG get three verbs: start, stop and
+status.</p>
+<p>The compiled icons go into <code>data/replay/icons.pack</code>, one file every round shares, and a round holds
+a short pointer in place of each icon the pack already has. A round recorded this way opens only in
+byond-re's <code>replay-native</code> viewer, with the pack beside it.</p>
+<p><code>replay_recorder.dll</code> and <code>libreplay_recorder.so</code> sit at the repo root. byond-re's
+<code>crates/replay-recorder/build_production.ps1 -Tree &lt;this repo&gt;</code> builds both. <code>code/replay_recorder.dm</code>
+is a copy of byond-re's <code>crates/replay-recorder/replay_recorder.dm</code>: copy it again when the
+libraries change.</p>
+<p>The recorder's library has a copy of byond-tracy linked in, and this module never starts it. When
+dmeow is loaded with its own byond-tracy, the recorder's tick shows up in dmeow's capture. Never
+call <code>auxtools_init</code> on the recorder's library beside dmeow: both copies install the same hooks.</p>
+<p>The recorder only runs on BYOND 516.1687 and refuses anything else, so <code>dependencies.sh</code> and
+<code>.tgs.yml</code> pin that build.</p>
+<p>Chat sent with <code>confidential = TRUE</code> is left out of recordings. So is chat written straight to a
+client with <code>&lt;&lt;</code> or <code>SEND_TEXT</code> instead of <code>to_chat</code>.</p>
+<h3 id="tg-proc-file-changes">TG Proc/File Changes:</h3>
+<ul>
+<li><code>dependencies.sh</code>, <code>.tgs.yml</code>: BYOND 516.1687</li>
+<li><code>.gitignore</code>: tracks <code>libreplay_recorder.so</code></li>
+<li><code>code/__DEFINES/chat.dm</code>: <code>debug_admins</code> is confidential</li>
+<li><code>code/__HELPERS/mobs.dm</code>
+<ul>
+<li><code>/proc/deadchat_broadcast()</code>: admin-only messages are confidential</li>
+</ul>
+</li>
+<li><code>code/__HELPERS/priority_announce.dm</code>
+<ul>
+<li><code>/proc/dispatch_announcement_to_players()</code>: records one copy for everyone</li>
+</ul>
+</li>
+<li><code>code/controllers/failsafe.dm</code>
+<ul>
+<li><code>/datum/controller/failsafe/proc/Loop()</code>, <code>/proc/recover_all_SS_and_recreate_master()</code>, <code>/proc/delete_all_SS_and_recreate_master()</code>: admin messages are confidential</li>
+</ul>
+</li>
+<li><code>code/controllers/master.dm</code>
+<ul>
+<li><code>/datum/controller/master/Recover()</code>: admin message is confidential</li>
+</ul>
+</li>
+<li><code>code/controllers/subsystem/chat.dm</code>
+<ul>
+<li><code>/datum/controller/subsystem/chat/proc/queue()</code>, <code>proc/send_immediate()</code>: record chat that is not confidential</li>
+</ul>
+</li>
+<li><code>code/controllers/subsystem/ticker.dm</code>
+<ul>
+<li><code>/datum/controller/subsystem/ticker/proc/display_roundstart_logout_report()</code>: confidential</li>
+</ul>
+</li>
+<li><code>code/game/objects/items/charter.dm</code>: rename request to admins is confidential</li>
+<li><code>code/game/world.dm</code>
+<ul>
+<li><code>/world/New()</code>: starts recording</li>
+<li><code>/world/Reboot()</code>, <code>/world/Del()</code>: stops recording</li>
+</ul>
+</li>
+<li><code>code/modules/admin/verbs/adminhelp.dm</code>
+<ul>
+<li><code>/datum/admin_help/proc/send_message_to_tgs()</code>: urgent notice is confidential</li>
+</ul>
+</li>
+<li><code>code/modules/asset_cache/transports/asset_transport.dm</code>
+<ul>
+<li><code>/datum/asset_transport/proc/register_asset()</code>: tells the recorder each asset's URL</li>
+</ul>
+</li>
+<li><code>code/modules/client/client_procs.dm</code>
+<ul>
+<li><code>/client/New()</code>, <code>/client/Destroy()</code>: login and logout events</li>
+</ul>
+</li>
+<li><code>code/modules/client/verbs/ooc.dm</code>
+<ul>
+<li><code>ooc</code>: stealthed-admin lines are confidential, records one copy for everyone</li>
+</ul>
+</li>
+<li><code>code/modules/mob/login.dm</code>
+<ul>
+<li><code>/mob/Login()</code>: which mob a client controls</li>
+</ul>
+</li>
+<li><code>code/modules/shuttle/shuttle_consoles/shuttle_console.dm</code>: shuttle request to admins is confidential</li>
+<li><code>code/modules/tgchat/to_chat.dm</code>
+<ul>
+<li><code>/proc/to_chat_immediate()</code>, <code>/proc/to_chat()</code>: pass <code>confidential</code> on</li>
+</ul>
+</li>
+<li><code>modular_darkpack/modules/looc/code/verbs.dm</code>: admin LOOC copies are confidential</li>
+<li><code>modular_darkpack/modules/mentor/code/ahelp_reject.dm</code>, <code>mentor.dm</code>, <code>mentorpm.dm</code>: staff-only messages are confidential</li>
+<li><code>config/config.txt</code>: <code>REPLAY_CKEY_KEY</code></li>
+</ul>
+<h3 id="modular-overrides">Modular Overrides:</h3>
+<ul>
+<li><code>modular_vcg/master_files/code/modules/mob/living/carbon/human/human_helpers.dm</code>
+<ul>
+<li><code>/mob/living/carbon/human/update_visible_name()</code>: the replay viewer shows the real name, not the description</li>
+</ul>
+</li>
+<li><code>modular_vcg/master_files/code/modules/mob/mob.dm</code>
+<ul>
+<li><code>/mob/living/carbon/human/fully_replace_character_name()</code>: same, after a rename</li>
+</ul>
+</li>
+</ul>
+<h3 id="defines">Defines:</h3>
+<ul>
+<li>N/A</li>
+</ul>
+<h3 id="included-files-that-are-not-contained-in-this-module">Included files that are not contained in this module:</h3>
+<ul>
+<li><code>replay_recorder.dll</code>, <code>libreplay_recorder.so</code> at the repo root</li>
+</ul>
+<h3 id="credits">Credits:</h3>
+<p>Lucy</p></td></tr></table></main><footer>tgstation.dme <a href="https://github.com/PibeCantina/crimson-gridp/tree/2f6f10dc23eddf0bad94380d4503c50cb6cd262c">2f6f10d</a> (master) — <a href="https://github.com/SpaceManiac/SpacemanDMM/blob/master/crates/dmdoc/README.md">dmdoc 1.11.0</a></footer></body></html>
